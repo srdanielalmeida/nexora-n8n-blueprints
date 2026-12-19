@@ -1,75 +1,91 @@
 <div align="center">
-  <img src="https://nexoratecnologia.com/images/Nexora%20(5)%201%20(1).png" alt="Nexora Tecnologia" width="200"/>
-  <h1>🤖 Nexora n8n Blueprints</h1>
-  <p><strong>The definitive collection of advanced automation workflows and B2B AI Agents for n8n.</strong></p>
+  <img src="https://nexoratecnologia.com/images/Nexora%20(5)%201%20(1).png" alt="Nexora Tecnologia" width="160"/>
+  <h1>Nexora n8n Blueprints</h1>
+  <p><strong>Blueprints for autonomous B2B agents on n8n — qualification, scheduling and lead enrichment.</strong></p>
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-  [![Website](https://img.shields.io/badge/Website-Nexora-00D4FF?style=flat&logo=google-chrome)](https://nexoratecnologia.com)
-  [![LinkedIn](https://img.shields.io/badge/LinkedIn-Nexora-blue?style=flat&logo=linkedin)](https://www.linkedin.com/company/nexoratecnologia/)
+  [![Sanitize](https://github.com/srdanielalmeida/nexora-n8n-blueprints/actions/workflows/sanitize.yml/badge.svg)](https://github.com/srdanielalmeida/nexora-n8n-blueprints/actions/workflows/sanitize.yml)
 </div>
 
-<br/>
+## What this is
 
-## 🎯 About the Project
+A catalog of [n8n](https://n8n.io) workflow blueprints maintained by [Nexora Tecnologia](https://nexoratecnologia.com) for **agent-style automation**: workflows that read an inbound message, reason over it with an LLM, qualify the lead and hand off to a human only when it matters.
 
-This repository is maintained by **[Nexora Tecnologia](https://nexoratecnologia.com)**, a Brazilian engineering company specialized in **Generative Engine Optimization (GEO)** and **Autonomous B2B Sales & Operations AI Agents**.
+Every blueprint ships with: a use-case description, trigger, required nodes, credentials list, difficulty rating and a Mermaid diagram of the flow.
 
-We decided to open-source some of our production **n8n** blueprints for the community. Our goal is to help developers, founders, and solution architects replace brittle legacy integrations (such as blind cold-email blasts) with AI-driven infrastructures that reason, qualify, and operate at scale.
+## Catalog
 
----
+| # | Blueprint | Use case | Trigger | Credentials needed | Difficulty | Status |
+|---|---|---|---|---|---|---|
+| 1 | **Autonomous SDR (WhatsApp)** | Qualify inbound leads in conversation and escalate at a target score | Webhook (WhatsApp provider) | OpenAI, WhatsApp gateway (Evolution API / Baileys), Google Sheets or CRM | Advanced | Spec published · workflow JSON pending |
+| 2 | **Smart scheduling** | Read intent from chat, propose free slots, create the event and send the Meet link | Webhook / chat message | OpenAI, Google Calendar | Intermediate | Design |
+| 3 | **B2B lead enrichment** | Resolve job title, company size and industry from a corporate e-mail before CRM sync | Webhook (form submit) | Apollo.io / Clearbit, HubSpot or Pipedrive | Intermediate | Design |
 
-## 🚀 Available Blueprints
+> **Honest status:** the repository currently contains the documentation for blueprint 1 (`docs/SDR_AUTONOMO.md`); the importable JSON files are being sanitized and published one at a time. Rows marked *Design* describe the target architecture, not shipped files. The sanitization gate below runs on every workflow that lands in `blueprints/`.
 
-Ready-to-import JSON workflows for your n8n instance:
+## Flow designs
 
-### 1. 🧠 Autonomous SDR with GPT-4o & WhatsApp (Baileys / Evolution API)
-*Status: 🟢 Available | Difficulty: Advanced*
+### 1 · Autonomous SDR
 
-A conversational AI agent that handles inbound leads, evaluates responses using a B2B qualification rubric, and escalates to a human sales rep only when the lead reaches the target qualification score.
-- **Integrations:** OpenAI (GPT-4o), WhatsApp, Google Sheets / CRM.
-- [🔗 View Blueprint](./blueprints/sdr-autonomo-whatsapp.json)
-- [📖 Read Documentation](./docs/SDR_AUTONOMO.md)
+```mermaid
+flowchart LR
+    A["Webhook<br/>incoming WhatsApp message"] --> B["Load conversation<br/>history + lead record"]
+    B --> C["LLM node<br/>qualification rubric"]
+    C --> D{"Score ≥ threshold?"}
+    D -- "yes" --> E["Notify human closer<br/>+ summary"]
+    D -- "no" --> F["Send next qualifying<br/>question"]
+    E --> G["Update CRM / Sheet"]
+    F --> G
+```
 
-### 2. 📅 Smart Scheduling via Google Calendar & AI
-*Status: 🟢 Available | Difficulty: Intermediate*
+### 2 · Smart scheduling
 
-Workflow that parses client intent from chat, checks open slots in the Closer's Google Calendar, and proposes available times. Once confirmed, n8n creates the calendar event and dispatches the Google Meet link.
-- **Integrations:** Google Calendar, OpenAI, Webhooks.
-- [🔗 View Blueprint](./blueprints/agendamento-inteligente-calendar.json)
+```mermaid
+flowchart LR
+    A["Chat message"] --> B["LLM: extract intent<br/>and preferred window"]
+    B --> C["Google Calendar<br/>list free slots"]
+    C --> D["Propose slots"]
+    D --> E{"Lead confirms?"}
+    E -- "yes" --> F["Create event<br/>+ Meet link"]
+    E -- "no" --> D
+```
 
-### 3. 🕵️‍♂️ B2B Lead Enrichment (Clearbit / Apollo) via Webhook
-*Status: 🟡 Coming Soon | Difficulty: Intermediate*
+### 3 · Lead enrichment
 
-When a lead submits a website form with only a corporate email, this workflow queries enrichment APIs to resolve job title, company revenue, and industry before syncing to the CRM.
-- **Integrations:** HubSpot / Pipedrive, Apollo.io, n8n Webhooks.
-- [🔗 View Blueprint](./blueprints/enriquecimento-b2b.json)
+```mermaid
+flowchart LR
+    A["Webhook<br/>form submit"] --> B["Enrichment API<br/>title, size, industry"]
+    B --> C{"Match found?"}
+    C -- "yes" --> D["Upsert CRM contact<br/>enriched"]
+    C -- "no" --> E["Upsert CRM contact<br/>raw + flag"]
+```
 
----
+## 5-minute quickstart
 
-## 🛠️ How to Import into n8n
+1. Copy `.env.example` to `.env` and fill the values your n8n instance needs (or create them as n8n credentials in the UI).
+2. In n8n: **Workflows → Import from file** → choose a file from `blueprints/`.
+3. Open each node that shows a credential warning and select **your own** credential.
+4. Replace placeholders (`REPLACE_ME_*`, `https://example.com/...`) with your values.
+5. Activate the workflow and send a test request to the **test** webhook URL shown in the Webhook node.
 
-1. Browse the `/blueprints` directory and open the desired `.json` file.
-2. Copy the full JSON payload (or download the file).
-3. In your n8n workspace, open a new blank workflow.
-4. Press `Ctrl/Cmd + V` on the canvas — the workflow nodes will be rendered immediately.
-5. Replace placeholder credentials (API keys, Google OAuth, etc.) with your own.
+## Security & sanitization guarantee
 
----
+Blueprints in this repository contain **placeholders only**. This is enforced, not promised:
 
-## 🧠 Why Nexora?
+- [`tools/check_blueprints.py`](tools/check_blueprints.py) runs in CI on every push/PR touching `blueprints/`.
+- It fails the build on: API keys/tokens (`sk-…`, `ghp_…`, `AIza…`, `AKIA…`, `Bearer …`), non-placeholder credential IDs, real webhook paths, IPv4 addresses, phone numbers, e-mail addresses (other than `example.*`) and non-allow-listed hostnames.
+- It also fails on empty or non-importable workflow files (a valid blueprint needs `name` and a non-empty `nodes` list).
 
-In modern B2B markets, cold calls are obsolete and traditional SEO alone no longer captures C-level decision-makers. High-ticket purchasing research increasingly happens inside LLMs.
+If you ever spot something that slipped through, report it privately (see [SECURITY.md](SECURITY.md)).
 
-Nexora builds the engineering behind that shift — from **RAG** and **Autonomous Agents** to **Generative Engine Optimization (GEO)**.
+## Contributing a blueprint
 
-👉 **[Talk to Daniel Almeida](https://wa.me/559420180580)** | **[nexoratecnologia.com](https://nexoratecnologia.com)**
+Community blueprints are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Open an issue first with the use case, then submit a PR that includes the JSON, a docs page and a Mermaid diagram.
 
----
+## Need this built for your company?
 
-## 🤝 Contributing
+Nexora designs and operates agent systems (RAG, autonomous agents, GEO) for B2B teams: [nexoratecnologia.com](https://nexoratecnologia.com).
 
-Contributions are welcome! Feel free to open an *Issue* if you spot a bug in any workflow or submit a *Pull Request* with improvements to the AI nodes.
+## License
 
-## 📄 License
-
-Distributed under the MIT License. See [LICENSE](LICENSE) for details.
+[MIT](LICENSE)
